@@ -144,6 +144,9 @@ export function DashboardPage() {
   })
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
   const d = q.data
+  const parcels = d?.parcels?.available ? d.parcels.data : null
+  const dispatch = d?.dispatch?.available ? d.dispatch.data : null
+  const merchants = d?.merchants?.available ? d.merchants.data : null
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Dashboard" description="What needs attention right now." />
@@ -156,43 +159,43 @@ export function DashboardPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Tile label="Parcels today" value={d?.parcels?.today} to="/admin/parcels" />
+            <Tile label="Parcels today" value={parcels?.today} to="/admin/parcels" />
             <Tile
               label="Waiting for a courier"
-              value={d?.dispatch?.unassigned}
+              value={dispatch?.unassigned}
               to="/admin/dispatch"
             />
-            <Tile label="Out for delivery" value={d?.parcels?.outForDelivery} />
-            <Tile label="Delivered today" value={d?.parcels?.deliveredToday} />
-            <Tile label="Failed today" value={d?.parcels?.failedToday} />
+            <Tile label="Out for delivery" value={parcels?.outForDelivery} />
+            <Tile label="Delivered today" value={parcels?.deliveredToday} />
+            <Tile label="Failed today" value={parcels?.failedToday} />
             <Tile
               label="Merchants pending approval"
-              value={d?.merchants?.pending}
+              value={merchants?.pending}
               to="/admin/merchants"
             />
           </div>
-          {d?.parcels && d.dispatch && (
+          {parcels && dispatch && (
             <div className="grid gap-4 lg:grid-cols-2">
               <StatusChart
-                delivered={d.parcels.deliveredToday}
-                outForDelivery={d.parcels.outForDelivery}
-                waiting={d.dispatch.unassigned}
-                failed={d.parcels.failedToday}
+                delivered={parcels.deliveredToday}
+                outForDelivery={parcels.outForDelivery}
+                waiting={dispatch.unassigned}
+                failed={parcels.failedToday}
               />
               <BarChart
                 title="Today at a glance"
                 description="Volume across the main operations"
                 items={[
-                  { label: 'All parcels', value: d.parcels.today },
-                  { label: 'Delivered', value: d.parcels.deliveredToday },
-                  { label: 'Out for delivery', value: d.parcels.outForDelivery },
-                  { label: 'Waiting', value: d.dispatch.unassigned },
-                  { label: 'Failed', value: d.parcels.failedToday },
+                  { label: 'All parcels', value: parcels.today },
+                  { label: 'Delivered', value: parcels.deliveredToday },
+                  { label: 'Out for delivery', value: parcels.outForDelivery },
+                  { label: 'Waiting', value: dispatch.unassigned },
+                  { label: 'Failed', value: parcels.failedToday },
                 ]}
               />
             </div>
           )}
-          {(!d?.parcels || !d?.dispatch || !d?.merchants) && (
+          {(!parcels || !dispatch || !merchants) && (
             <p role="status" className="rounded-md bg-amber-100 p-3 text-sm text-amber-900">
               Part of SwiftDrop is temporarily unavailable, so some figures are missing.
             </p>

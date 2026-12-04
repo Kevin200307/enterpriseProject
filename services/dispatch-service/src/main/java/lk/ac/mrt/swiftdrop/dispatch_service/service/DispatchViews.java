@@ -19,6 +19,13 @@ public class DispatchViews {
     private final JsonMapper mapper;
     private final Clock clock;
     public DispatchViews(JdbcTemplate jdbc, JsonMapper mapper, Clock clock) { this.jdbc=jdbc; this.mapper=mapper; this.clock=clock; }
+    public long unassignedCount() {
+        Long count = jdbc.queryForObject("""
+            select count(*) from dispatch_parcels p where p.status='CREATED' and p.assignee_user_id is null
+            and not exists (select 1 from assignment_commands c where c.pending_parcel_id=p.id)
+            """, Long.class);
+        return count == null ? 0 : count;
+    }
     public List<QueueItem> queue(String zone) {
         return jdbc.query("""
             select p.* from dispatch_parcels p where p.status='CREATED' and p.assignee_user_id is null

@@ -44,7 +44,7 @@ export function DeliveriesPage() {
   }
   const list = useQuery({
     queryKey: qk.parcels.list({ status, from, to, page }),
-    queryFn: () => parcelsApi.list({ status, from: from || undefined, to: to || undefined, page }),
+    queryFn: () => parcelsApi.list({ view: 'customer', status, from: from || undefined, to: to || undefined, page }),
     placeholderData: (prev) => prev,
   })
 

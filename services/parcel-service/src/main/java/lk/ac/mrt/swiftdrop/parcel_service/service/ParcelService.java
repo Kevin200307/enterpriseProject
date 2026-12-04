@@ -67,14 +67,14 @@ public class ParcelService {
 
     @Transactional
     public ParcelView book(BookingRequest request, String key, Actor actor) {
-        if (!actor.has("CUSTOMER") && !actor.has("MERCHANT") && !actor.has("ADMIN")) {
+        if (!actor.has("CUSTOMER") && !actor.has("MERCHANT") && !actor.has("ADMIN") && actor.merchantId() == null) {
             throw new ParcelException(ErrorCode.ACCESS_DENIED, "Customer or merchant role is required for bookings");
         }
         if (key == null || !key.matches("[A-Za-z0-9_-]{8,100}")) {
             throw new ParcelException(ErrorCode.VALIDATION_FAILED,
                 "Idempotency-Key must contain 8–100 letters, digits, underscores or hyphens");
         }
-        UUID merchantId = actor.has("MERCHANT") ? requireMerchant(actor) : null;
+        UUID merchantId = actor.merchantId() != null ? actor.merchantId() : actor.has("MERCHANT") && !actor.has("CUSTOMER") ? requireMerchant(actor) : null;
         String hash = hash(request);
         var existing = parcels.findByCustomerIdAndBookingKey(actor.id(), key);
         if (existing.isPresent()) {
@@ -98,11 +98,23 @@ public class ParcelService {
 
     public PageView<ParcelView> list(int page, int size, List<ParcelStatus> statuses,
                                      LocalDate from, LocalDate to, Actor actor) {
+        return list(page, size, statuses, from, to, null, actor);
+    }
+
+    public PageView<ParcelView> list(int page, int size, List<ParcelStatus> statuses,
+                                     LocalDate from, LocalDate to, String view, Actor actor) {
         var pageable = page(page, size, "createdAt");
         if (from != null && to != null && from.isAfter(to)) {
             throw new ParcelException(ErrorCode.VALIDATION_FAILED, "The from date must not be after the to date");
         }
-        UUID merchantId = actor.has("MERCHANT") ? requireMerchant(actor) : null;
+        if (view != null && !view.equals("customer") && !view.equals("merchant"))
+            throw new ParcelException(ErrorCode.VALIDATION_FAILED, "Invalid parcel view");
+        boolean customerView = "customer".equals(view);
+        boolean merchantView = "merchant".equals(view);
+        if ((customerView && !actor.has("CUSTOMER")) || (merchantView && !actor.has("MERCHANT")))
+            throw new ParcelException(ErrorCode.ACCESS_DENIED, "Parcel access is not permitted");
+        UUID merchantId = merchantView || !customerView && !actor.manages() && actor.has("MERCHANT") && !actor.has("CUSTOMER")
+                ? requireMerchant(actor) : null;
         if (!actor.manages() && !actor.has("COURIER") && !actor.has("MERCHANT") && !actor.has("CUSTOMER")) {
             throw new ParcelException(ErrorCode.ACCESS_DENIED, "Parcel access is not permitted");
         }
@@ -110,10 +122,15 @@ public class ParcelService {
         Instant toExclusive = to == null ? null : to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         var result = parcels.findAll((root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
-            if (!actor.manages()) {
-                if (actor.has("COURIER")) {
+            if (!actor.manages() || customerView || merchantView) {
+                if (customerView) {
+                    predicates.add(builder.equal(root.get("customerId"), actor.id()));
+                    predicates.add(builder.isNull(root.get("merchantId")));
+                } else if (merchantView) {
+                    predicates.add(builder.equal(root.get("merchantId"), merchantId));
+                } else if (actor.has("COURIER")) {
                     predicates.add(builder.equal(root.get("assigneeId"), actor.id()));
-                } else if (actor.has("MERCHANT")) {
+                } else if (actor.has("MERCHANT") && !actor.has("CUSTOMER")) {
                     predicates.add(builder.equal(root.get("merchantId"), merchantId));
                 } else {
                     predicates.add(builder.equal(root.get("customerId"), actor.id()));

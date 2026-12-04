@@ -31,7 +31,7 @@ public class SecurityConfig {
                 catch (IllegalArgumentException ex) { return false; }
             }),
             new JwtClaimValidator<Object>("roles", value -> value instanceof List<?> roles
-                && !roles.isEmpty() && roles.stream().allMatch(ROLES::contains)));
+                && roles.stream().allMatch(ROLES::contains)));
     }
 
     @Bean JwtDecoder jwtDecoder(@Value("${pricing.security.jwks}") String jwks,

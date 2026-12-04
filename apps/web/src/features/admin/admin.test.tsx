@@ -39,9 +39,9 @@ describe('dashboard', () => {
     server.use(
       http.get(`${API}/api/v1/dashboard/summary`, () =>
         HttpResponse.json({
-          parcels: { today: 42, outForDelivery: 7, deliveredToday: 30, failedToday: 2 },
-          dispatch: { unassigned: 5 },
-          merchants: { pending: 3 },
+          parcels: { available: true, data: { today: 42, outForDelivery: 7, deliveredToday: 30, failedToday: 2 } },
+          dispatch: { available: true, data: { unassigned: 5 } },
+          merchants: { available: true, data: { pending: 3 } },
         }),
       ),
     )
@@ -49,6 +49,7 @@ describe('dashboard', () => {
     const tile = (await screen.findByText('Waiting for a courier')).closest('div')!
     expect(tile).toHaveTextContent('5')
     expect(screen.getByText('Parcels today').closest('div')).toHaveTextContent('42')
+    expect(screen.queryByText('NaN')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -56,9 +57,9 @@ describe('dashboard', () => {
     server.use(
       http.get(`${API}/api/v1/dashboard/summary`, () =>
         HttpResponse.json({
-          parcels: { today: 42, outForDelivery: 7, deliveredToday: 30, failedToday: 2 },
-          dispatch: null,
-          merchants: { pending: 3 },
+          parcels: { available: true, data: { today: 42, outForDelivery: 7, deliveredToday: 30, failedToday: 2 } },
+          dispatch: { available: false, data: null },
+          merchants: { available: true, data: { pending: 3 } },
         }),
       ),
     )
@@ -67,6 +68,7 @@ describe('dashboard', () => {
     expect(tile).toHaveTextContent('Unavailable')
     expect(screen.getByText('Parcels today').closest('div')).toHaveTextContent('42')
     expect(screen.getByRole('status')).toHaveTextContent('temporarily unavailable')
+    expect(screen.queryByText('NaN')).not.toBeInTheDocument()
   })
 })
 

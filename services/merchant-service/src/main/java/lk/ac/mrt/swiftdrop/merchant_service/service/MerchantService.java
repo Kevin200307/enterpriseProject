@@ -26,14 +26,17 @@ public class MerchantService {
 
     private final MerchantRepository merchantRepository;
     private final WebClient.Builder webClientBuilder;
+    private final ServiceTokenProvider serviceTokenProvider;
     private final String identityServiceUrl;
-    private final String identityServiceToken;
 
-    public MerchantService(MerchantRepository merchantRepository, WebClient.Builder webClientBuilder) {
+    public MerchantService(
+            MerchantRepository merchantRepository,
+            WebClient.Builder webClientBuilder,
+            ServiceTokenProvider serviceTokenProvider) {
         this.merchantRepository = merchantRepository;
         this.webClientBuilder = webClientBuilder;
+        this.serviceTokenProvider = serviceTokenProvider;
         this.identityServiceUrl = System.getenv().getOrDefault("IDENTITY_SERVICE_URL", "http://identity-service:8080");
-        this.identityServiceToken = System.getenv().getOrDefault("IDENTITY_SERVICE_TOKEN", "");
     }
 
     @Transactional
@@ -69,6 +72,9 @@ public class MerchantService {
         return merchantRepository.findAll(pageable)
                 .map(this::toResponse);
     }
+
+    @Transactional(readOnly = true)
+    public long pendingCount() { return merchantRepository.countByStatus(MerchantStatus.PENDING); }
 
     @Transactional
     public MerchantResponse approveMerchant(UUID merchantId, UUID approvedBy) {
@@ -159,11 +165,11 @@ public class MerchantService {
             WebClient webClient = webClientBuilder.build();
 
             String endpoint = String.format("%s/api/v1/internal/users/%s/merchant-role", identityServiceUrl, userId);
-            if (identityServiceToken.isBlank()) throw new IdentityServiceException("IDENTITY_SERVICE_TOKEN is required");
             Exception last = null;
             for (int attempt = 1; attempt <= 3; attempt++) {
                 try {
-                    webClient.post().uri(endpoint).headers(h -> h.setBearerAuth(identityServiceToken))
+                    String serviceToken = serviceTokenProvider.token();
+                    webClient.post().uri(endpoint).headers(h -> h.setBearerAuth(serviceToken))
                             .retrieve().bodyToMono(Void.class).block();
                     last = null;
                     break;

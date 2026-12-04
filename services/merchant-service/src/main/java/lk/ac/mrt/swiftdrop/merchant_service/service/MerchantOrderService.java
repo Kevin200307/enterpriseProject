@@ -48,11 +48,12 @@ public class MerchantOrderService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Merchant reference was used with a different order");
             return view(existing.get());
         }
-        String token = bearerToken != null ? bearerToken : serviceTokenProvider.token();
+        String token = serviceTokenProvider.token();
         ParcelView parcel;
         try {
             parcel = parcelClient.post().uri("/api/v1/parcels")
                     .headers(h -> h.setBearerAuth(token))
+                    .header("X-Merchant-Id", merchant.getId().toString())
                     .header("Idempotency-Key", idempotencyKey(merchant.getId(), ref))
                     .bodyValue(new ParcelBooking(request.pickup(), request.dropoff(), request.size(),
                             request.weightKg(), request.express()))

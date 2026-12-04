@@ -196,16 +196,16 @@ export interface Merchant {
   approvedAt?: string
 }
 
-/** BFF payload (GW-4). Each section is null when its upstream was down — the rest still renders. */
+/** Gateway sections report availability alongside each upstream response. */
 export interface DashboardSummary {
-  parcels: {
+  parcels: { available: boolean; data: {
     today: number
     outForDelivery: number
     deliveredToday: number
     failedToday: number
-  } | null
-  dispatch: { unassigned: number } | null
-  merchants: { pending: number } | null
+  } | null }
+  dispatch: { available: boolean; data: { unassigned: number } | null }
+  merchants: { available: boolean; data: { pending: number } | null }
 }
 
 export interface ZoneInput {

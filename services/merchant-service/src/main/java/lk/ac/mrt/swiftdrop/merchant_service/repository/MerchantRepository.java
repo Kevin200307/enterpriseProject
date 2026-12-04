@@ -18,6 +18,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, UUID> {
     boolean existsByOwnerUserId(UUID ownerUserId);
 
     Page<Merchant> findByStatus(MerchantStatus status, Pageable pageable);
+    long countByStatus(MerchantStatus status);
 
     Page<Merchant> findAll(Pageable pageable);
 }

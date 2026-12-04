@@ -12,8 +12,8 @@ services:
       - "127.0.0.1:${MINIO_API_HOST_PORT:-9000}:9000"
       - "127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-swiftdrop-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-swiftdrop-local-dev-secret}
     volumes:
       - parcel-minio-data:/data
 
@@ -27,8 +27,8 @@ services:
     restart: "no"
     entrypoint: ["/bin/sh", "/init.sh"]
     environment:
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-swiftdrop-local}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-swiftdrop-local-dev-secret}
       MINIO_PROOF_BUCKET: ${MINIO_PROOF_BUCKET:-parcel-proofs}
     volumes:
       - ./minio/init.sh:/init.sh:ro
@@ -37,8 +37,8 @@ services:
     environment:
       MINIO_ENDPOINT: http://minio:9000
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-swiftdrop-local}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-swiftdrop-local-dev-secret}
       MINIO_PROOF_BUCKET: ${MINIO_PROOF_BUCKET:-parcel-proofs}
       JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://identity-service:8080}
       JWT_JWK_SET_URI: ${JWT_JWK_SET_URI:-http://identity-service:8080/.well-known/jwks.json}

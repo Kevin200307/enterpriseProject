@@ -38,3 +38,20 @@ async def test_admin_request_is_denied_for_customer() -> None:
     principal = AssistantPrincipal("user", frozenset({"CUSTOMER"}), "fixture")
     events = await collect(runner.run("Approve merchant", principal))
     assert "permission" in events[0].data["text"]  # type: ignore[attr-defined,operator]
+
+
+@pytest.mark.asyncio
+async def test_latest_parcel_uses_live_account_list() -> None:
+    class Parcels(FakeParcelClient):
+        async def list_mine(self, token: str, *, page: int = 0, size: int = 10) -> dict[str, Any]:
+            return {"content": [
+                {"trackingNumber": "SD-00000001", "status": "CREATED", "createdAt": "2026-12-03T10:00:00Z"},
+                {"trackingNumber": "SD-00000002", "status": "IN_TRANSIT", "createdAt": "2026-12-03T11:00:00Z"},
+            ]}
+
+    runner = AssistantRunner(Parcels(), FakePricingClient())  # type: ignore[arg-type]
+    principal = AssistantPrincipal("user", frozenset({"CUSTOMER"}), "fixture")
+    events = await collect(runner.run("Where is my latest parcel?", principal))
+    assert [event.event for event in events] == ["tool", "token"]  # type: ignore[attr-defined]
+    assert "SD-00000002" in events[-1].data["text"]  # type: ignore[attr-defined,operator]
+    assert "IN_TRANSIT" in events[-1].data["text"]  # type: ignore[attr-defined,operator]

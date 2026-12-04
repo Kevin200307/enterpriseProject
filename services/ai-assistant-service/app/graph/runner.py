@@ -90,6 +90,16 @@ class AssistantRunner:
                 token=principal.token,
                 parcel_client=self._parcel_client,
             )
+            if "error" not in result and re.search(r"\b(latest|last|recent|newest)\b", message, re.IGNORECASE):
+                parcels = result.get("parcels", [])
+                if isinstance(parcels, list) and parcels:
+                    newest = max(parcels, key=lambda parcel: str(parcel.get("createdAt") or ""))
+                    tracking = newest.get("trackingNumber") or "unknown"
+                    status = newest.get("status") or "unknown"
+                    yield AssistantEvent("token", {"text": f"Your latest parcel is {tracking}. Its status is {status}."})
+                else:
+                    yield AssistantEvent("token", {"text": "You do not have any parcels yet."})
+                return
             yield AssistantEvent("token", {"text": _readable_result(result)})
             return
 

@@ -10,6 +10,7 @@ import lk.ac.mrt.swiftdrop.parcel_service.api.ParcelDtos.*;
 import lk.ac.mrt.swiftdrop.parcel_service.service.*;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,18 +24,28 @@ public class ParcelController {
 
     @PostMapping
     public ResponseEntity<ParcelView> book(@Valid @RequestBody BookingRequest request,
-        @RequestHeader("Idempotency-Key") String key, Authentication auth) {
-        var result = parcels.book(request, key, Actor.from(auth));
+        @RequestHeader("Idempotency-Key") String key,
+        @RequestHeader(value="X-Merchant-Id", required=false) UUID merchantId, Authentication auth) {
+        var actor = Actor.from(auth);
+        if (merchantId != null) {
+            if (!(auth instanceof JwtAuthenticationToken jwt)
+                    || !"merchant-service".equals(jwt.getToken().getClaimAsString("client_id"))
+                    || !"merchant.internal".equals(jwt.getToken().getClaimAsString("scope")))
+                throw new ParcelException(lk.ac.mrt.swiftdrop.contracts.error.ErrorCode.ACCESS_DENIED, "Merchant service token required");
+            actor = new Actor(actor.id(), actor.roles(), actor.bearerToken(), merchantId);
+        }
+        var result = parcels.book(request, key, actor);
         return ResponseEntity.created(URI.create("/api/v1/parcels/" + result.id())).body(result);
     }
     @GetMapping
     public PageView<ParcelView> list(@RequestParam(defaultValue="0") int page,
         @RequestParam(defaultValue="20") int size,
+        @RequestParam(required=false) String view,
         @RequestParam(required=false) List<ParcelStatus> status,
         @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate from,
         @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to,
         Authentication auth) {
-        return parcels.list(page, size, status, from, to, Actor.from(auth));
+        return parcels.list(page, size, status, from, to, view, Actor.from(auth));
     }
     @GetMapping("/{id}")
     public ParcelView get(@PathVariable UUID id, Authentication auth) { return parcels.get(id, Actor.from(auth)); }

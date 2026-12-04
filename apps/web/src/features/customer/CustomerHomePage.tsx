@@ -13,7 +13,7 @@ export function CustomerHomePage() {
   const me = useQuery({ queryKey: qk.me, queryFn: usersApi.me })
   const recent = useQuery({
     queryKey: qk.parcels.list({ page: 0 }),
-    queryFn: () => parcelsApi.list({ page: 0 }),
+    queryFn: () => parcelsApi.list({ view: 'customer', page: 0 }),
   })
 
   const firstName = me.data?.fullName?.split(' ')[0]

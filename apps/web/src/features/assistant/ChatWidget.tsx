@@ -1,21 +1,17 @@
 import { MessageCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ChatPanel } from './ChatPanel'
 
-const OFF_KEY = 'sd-assistant-off'
-const wasDisabled = () => {
-  try {
-    return sessionStorage.getItem(OFF_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-/** Floating launcher + panel. Disappears for the rest of the session once the service reports 503. */
+/** Floating launcher + panel. Retry after a brief outage. */
 export function ChatWidget() {
   const [open, setOpen] = useState(false)
-  const [off, setOff] = useState(wasDisabled)
+  const [off, setOff] = useState(false)
+  useEffect(() => {
+    if (!off) return
+    const timer = window.setTimeout(() => setOff(false), 30_000)
+    return () => window.clearTimeout(timer)
+  }, [off])
   if (off) return null
   return (
     <>
@@ -23,11 +19,7 @@ export function ChatWidget() {
         <ChatPanel
           onClose={() => setOpen(false)}
           onUnavailable={() => {
-            try {
-              sessionStorage.setItem(OFF_KEY, '1')
-            } catch {
-              // ignore
-            }
+            setOpen(false)
             setOff(true)
           }}
         />

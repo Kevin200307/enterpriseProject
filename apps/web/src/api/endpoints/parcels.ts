@@ -11,6 +11,7 @@ import type {
 } from '../types'
 
 export interface ParcelFilters {
+  view?: 'customer' | 'merchant'
   status?: string[]
   from?: string
   to?: string
@@ -27,6 +28,7 @@ export const parcelsApi = {
   list: async (f: ParcelFilters) =>
     normalizePage(
       await api.get<ParcelPage<Parcel>>('/api/v1/parcels', {
+        view: f.view,
         status: f.status,
         from: f.from,
         to: f.to,

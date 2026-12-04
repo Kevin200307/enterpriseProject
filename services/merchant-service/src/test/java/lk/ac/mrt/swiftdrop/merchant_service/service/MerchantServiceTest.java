@@ -28,11 +28,14 @@ class MerchantServiceTest {
     @Mock
     private WebClient.Builder webClientBuilder;
 
+    @Mock
+    private ServiceTokenProvider serviceTokenProvider;
+
     private MerchantService merchantService;
 
     @BeforeEach
     void setUp() {
-        merchantService = new MerchantService(merchantRepository, webClientBuilder);
+        merchantService = new MerchantService(merchantRepository, webClientBuilder, serviceTokenProvider);
     }
 
     @Test

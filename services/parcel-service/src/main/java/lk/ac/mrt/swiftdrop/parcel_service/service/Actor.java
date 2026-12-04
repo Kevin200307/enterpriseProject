@@ -18,8 +18,8 @@ public record Actor(UUID id, Set<String> roles, String bearerToken, UUID merchan
         authentication.getAuthorities().forEach(a -> roles.add(a.getAuthority()));
         String token = authentication instanceof JwtAuthenticationToken jwt ? jwt.getToken().getTokenValue() : null;
         UUID merchantId = null;
-        if (authentication instanceof JwtAuthenticationToken jwt && jwt.getToken().hasClaim("merchant_id")) {
-            try { merchantId = UUID.fromString(jwt.getToken().getClaimAsString("merchant_id")); }
+        if (authentication instanceof JwtAuthenticationToken jwt && (jwt.getToken().hasClaim("merchant_id") || jwt.getToken().hasClaim("merchantId"))) {
+            try { merchantId = UUID.fromString(jwt.getToken().getClaimAsString(jwt.getToken().hasClaim("merchant_id") ? "merchant_id" : "merchantId")); }
             catch (IllegalArgumentException | NullPointerException ex) {
                 throw new ParcelException(ErrorCode.ACCESS_DENIED, "A UUID merchant_id claim is required");
             }

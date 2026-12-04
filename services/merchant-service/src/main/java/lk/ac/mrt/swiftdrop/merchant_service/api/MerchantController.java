@@ -76,6 +76,12 @@ public class MerchantController {
         return merchantService.listMerchants(status, pageable);
     }
 
+    public record Summary(long pending) {}
+
+    @GetMapping("/summary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Summary summary() { return new Summary(merchantService.pendingCount()); }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get merchant by ID", description = "Admin can get merchant details by ID")
@@ -140,7 +146,8 @@ public class MerchantController {
     public MerchantOrderDtos.View createOrder(@Valid @RequestBody MerchantOrderDtos.Create request,
                                                Authentication authentication) {
         UUID ownerId = resolveOwnerId(authentication);
-        String bearerToken = authentication instanceof Jwt jwt ? jwt.getTokenValue() : null;
+        String bearerToken = authentication != null && authentication.getPrincipal() instanceof Jwt jwt
+                ? jwt.getTokenValue() : null;
         return orders.create(ownerId, request, bearerToken);
     }
 

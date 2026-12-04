@@ -25,7 +25,7 @@ def intent_router(state: AssistantState) -> dict[str, object]:
         return {"intent": Intent.TRACK_PARCEL, "selected_agent": "tracking"}
     if any(term in message for term in ("price", "fee", "estimate", "cost")):
         return {"intent": Intent.ESTIMATE_FEE, "selected_agent": "customer"}
-    if "my deliveries" in message or "my parcels" in message:
+    if re.search(r"\bmy\s+(?:(?:latest|last|recent|newest)\s+)?(?:parcel|delivery|parcels|deliveries)\b", message):
         return {"intent": Intent.LIST_MY_DELIVERIES, "selected_agent": "customer"}
     if any(term in message for term in ("approve merchant", "change role", "pricing rule")):
         return {"intent": Intent.ADMIN_REQUEST, "selected_agent": "admin"}

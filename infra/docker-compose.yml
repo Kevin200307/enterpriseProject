@@ -182,6 +182,7 @@ services:
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@swiftdrop.lk}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       DISPATCH_CLIENT_SECRET: ${DISPATCH_CLIENT_SECRET:-}
+      MERCHANT_CLIENT_SECRET: ${MERCHANT_CLIENT_SECRET:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -213,6 +214,7 @@ services:
       JWT_JWK_SET_URI: ${IDENTITY_JWKS_URI:-http://identity-service:8080/.well-known/jwks.json}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-swiftdrop}
       PRICING_SERVICE_URL: ${PRICING_SERVICE_URL:-http://pricing-service:8080}
+      MERCHANT_CLIENT_SECRET: ${MERCHANT_CLIENT_SECRET:-}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -276,6 +278,11 @@ services:
       JWT_ISSUER_URI: ${IDENTITY_ISSUER_URI:-http://identity-service:8080}
       JWT_JWK_SET_URI: ${IDENTITY_JWKS_URI:-http://identity-service:8080/.well-known/jwks.json}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-swiftdrop}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-swiftdrop-local}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-swiftdrop-local-dev-secret}
+      MINIO_PROOF_BUCKET: ${MINIO_PROOF_BUCKET:-parcel-proofs}
     depends_on:
       rabbitmq:
         condition: service_healthy

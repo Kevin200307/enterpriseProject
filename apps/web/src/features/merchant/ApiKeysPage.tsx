@@ -19,15 +19,15 @@ import { formatDateTime } from '@/lib/format'
 import { MerchantGate } from './MerchantGate'
 
 const SCOPES = [
-  { id: 'orders:write', label: 'Create orders' },
-  { id: 'orders:read', label: 'Read orders' },
+  { id: 'parcels:write', label: 'Create orders' },
+  { id: 'parcels:read', label: 'Read orders' },
 ]
 
 export function ApiKeysPage() {
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
   const [label, setLabel] = useState('')
-  const [scopes, setScopes] = useState<string[]>(['orders:write', 'orders:read'])
+  const [scopes, setScopes] = useState<string[]>(['parcels:write', 'parcels:read'])
   // The plaintext key lives here only — never in the query or mutation cache.
   const [secret, setSecret] = useState<string>()
   const [revoking, setRevoking] = useState<ApiKey>()

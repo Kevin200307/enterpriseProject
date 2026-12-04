@@ -39,7 +39,9 @@ public class JwtTokenService {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder().issuer(properties.issuer()).audience(List.of(properties.audience()))
                 .subject(subject.toString()).issuedAt(now).expiresAt(now.plusSeconds(300))
-                .claim("scope",scope).claim("client_id","dispatch-service").claim("roles",List.of()).build();
+                .claim("scope",scope)
+                .claim("client_id", scope.equals("merchant.internal") ? "merchant-service" : "dispatch-service")
+                .claim("roles",List.of()).build();
         var header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(properties.keyId()).build();
         return encoder.encode(JwtEncoderParameters.from(header,claims)).getTokenValue();
     }

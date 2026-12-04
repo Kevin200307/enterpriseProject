@@ -21,6 +21,8 @@ public class DispatchController {
         this.views=views; this.assignments=assignments; this.transactions=transactions; this.suggestions=suggestions;
     }
     @GetMapping("/queue") public List<QueueItem> queue(@RequestParam(required=false) String zone) { return views.queue(zone); }
+    public record Summary(long unassigned) {}
+    @GetMapping("/summary") public Summary summary() { return new Summary(views.unassignedCount()); }
     @GetMapping("/workload") public List<WorkloadRow> workload() { return views.workload(); }
     @GetMapping("/suggest") public List<Suggestion> suggest(@RequestParam UUID parcelId) { return suggestions.suggest(parcelId); }
     @GetMapping("/stats/daily") public List<DailyStat> stats(@RequestParam LocalDate from, @RequestParam LocalDate to) { return views.stats(from,to); }
