@@ -205,7 +205,8 @@ public class MerchantService {
                 merchant.getApprovedBy(),
                 merchant.getApprovedAt(),
                 merchant.getCreatedAt(),
-                merchant.getUpdatedAt()
+                merchant.getUpdatedAt(),
+                merchant.getWebhookUrl()
         );
     }
 }

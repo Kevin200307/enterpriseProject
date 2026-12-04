@@ -16,6 +16,7 @@ public record MerchantResponse(
         UUID approvedBy,
         Instant approvedAt,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String webhookUrl
 ) {
 }
