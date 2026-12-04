@@ -42,6 +42,14 @@ export const Select = React.forwardRef<
 
   React.useImperativeHandle(ref, () => selectRef.current as HTMLSelectElement)
 
+  React.useLayoutEffect(() => {
+    if (isControlled || !selectRef.current) return
+    const domValue = selectRef.current.value
+    if (domValue !== uncontrolledValue) {
+      setUncontrolledValue(domValue)
+    }
+  })
+
   React.useEffect(() => {
     if (!open) return
     const close = (event: MouseEvent) => {
@@ -74,8 +82,12 @@ export const Select = React.forwardRef<
       <select
         {...props}
         ref={selectRef}
-        value={selectedValue}
-        onChange={onChange}
+        value={isControlled ? selectedValue : undefined}
+        defaultValue={isControlled ? undefined : uncontrolledValue}
+        onChange={(event) => {
+          if (!isControlled) setUncontrolledValue(event.target.value)
+          onChange?.(event)
+        }}
         onBlur={onBlur}
         tabIndex={-1}
         aria-hidden

@@ -22,10 +22,23 @@ public interface PricingRuleRepository extends JpaRepository<PricingRule, UUID> 
 
     @Query("select r from PricingRule r where r.zoneFrom.id = :fromId and r.zoneTo.id = :toId " +
             "and r.sizeBand = :size and r.active = true and r.id <> :excludeId " +
-            "and (:to is null or r.effectiveFrom < :to) and (r.effectiveTo is null or r.effectiveTo > :from)")
-    List<PricingRule> findOverlaps(@Param("fromId") UUID fromId, @Param("toId") UUID toId,
+            "and (r.effectiveTo is null or r.effectiveTo > :from)")
+    List<PricingRule> findOverlapsOpenEnded(@Param("fromId") UUID fromId, @Param("toId") UUID toId,
+            @Param("size") PackageSize size, @Param("from") Instant from, @Param("excludeId") UUID excludeId);
+
+    @Query("select r from PricingRule r where r.zoneFrom.id = :fromId and r.zoneTo.id = :toId " +
+            "and r.sizeBand = :size and r.active = true and r.id <> :excludeId " +
+            "and r.effectiveFrom < :to and (r.effectiveTo is null or r.effectiveTo > :from)")
+    List<PricingRule> findOverlapsBounded(@Param("fromId") UUID fromId, @Param("toId") UUID toId,
             @Param("size") PackageSize size, @Param("from") Instant from, @Param("to") Instant to,
             @Param("excludeId") UUID excludeId);
+
+    default List<PricingRule> findOverlaps(UUID fromId, UUID toId, PackageSize size, Instant from, Instant to,
+            UUID excludeId) {
+        return to == null
+                ? findOverlapsOpenEnded(fromId, toId, size, from, excludeId)
+                : findOverlapsBounded(fromId, toId, size, from, to, excludeId);
+    }
 
     long countByZoneFromIdOrZoneToId(UUID zoneFromId, UUID zoneToId);
 

@@ -48,6 +48,14 @@ const schema = z.object({
 })
 type Form = z.infer<typeof schema>
 
+const toDateInput = (value?: string | null) => (value ? value.slice(0, 10) : '')
+
+const toIsoInstant = (value?: string | null) => {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  return trimmed.includes('T') ? trimmed : `${trimmed}T00:00:00Z`
+}
+
 const FIELDS = [
   'zoneFromId',
   'zoneToId',
@@ -85,8 +93,8 @@ function RuleDialog({
       perKg: rule ? String(rule.perKg) : '',
       minFee: rule ? String(rule.minFee) : '',
       maxWeightKg: rule ? String(rule.maxWeightKg) : '',
-      effectiveFrom: rule?.effectiveFrom ?? '',
-      effectiveTo: rule?.effectiveTo ?? '',
+      effectiveFrom: toDateInput(rule?.effectiveFrom),
+      effectiveTo: toDateInput(rule?.effectiveTo),
       active: rule?.active ?? true,
     },
   })
@@ -98,7 +106,8 @@ function RuleDialog({
         perKg: Number(v.perKg),
         minFee: Number(v.minFee),
         maxWeightKg: Number(v.maxWeightKg),
-        effectiveTo: v.effectiveTo || null,
+        effectiveFrom: toIsoInstant(v.effectiveFrom)!,
+        effectiveTo: toIsoInstant(v.effectiveTo),
       }
       return rule ? pricingApi.updateRule(rule.id, body) : pricingApi.createRule(body)
     },
@@ -257,8 +266,8 @@ export function PricingPage() {
                   </td>
                   <td className="p-3">{r.maxWeightKg}</td>
                   <td className="p-3">
-                    {r.effectiveFrom}
-                    {r.effectiveTo ? ` → ${r.effectiveTo}` : ' →'}
+                    {toDateInput(r.effectiveFrom)}
+                    {r.effectiveTo ? ` → ${toDateInput(r.effectiveTo)}` : ' →'}
                   </td>
                   <td className="p-3 text-right">
                     <Button

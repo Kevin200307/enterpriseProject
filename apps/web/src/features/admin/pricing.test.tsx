@@ -158,13 +158,13 @@ describe('pricing rules', () => {
 
   it('edits a rule and sends numeric fees', async () => {
     let body: Record<string, unknown> = {}
-    serve([rule()])
+    serve([rule({ effectiveFrom: '2026-01-01T00:00:00Z' })])
     server.use(
       http.put(
         `${API}/api/v1/pricing/rules/r-1`,
         async ({ request }) => (
           (body = (await request.json()) as Record<string, unknown>),
-          HttpResponse.json(rule())
+          HttpResponse.json(rule({ effectiveFrom: '2026-01-01T00:00:00Z' }))
         ),
       ),
     )
@@ -173,6 +173,9 @@ describe('pricing rules', () => {
       await screen.findByRole('button', { name: /Edit rule Colombo to Kandy SMALL/ }),
     )
     const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('combobox', { name: 'From zone' })).toHaveTextContent('Colombo')
+    expect(within(dialog).getByRole('combobox', { name: 'To zone' })).toHaveTextContent('Kandy')
+    expect(within(dialog).getByLabelText('Effective from')).toHaveValue('2026-01-01')
     const base = within(dialog).getByLabelText('Base fee (LKR)')
     await userEvent.clear(base)
     await userEvent.type(base, '500.50')
@@ -183,6 +186,7 @@ describe('pricing rules', () => {
       zoneToId: 'z-2',
       sizeBand: 'SMALL',
       perKg: 80,
+      effectiveFrom: '2026-01-01T00:00:00Z',
       effectiveTo: null,
     })
   })
