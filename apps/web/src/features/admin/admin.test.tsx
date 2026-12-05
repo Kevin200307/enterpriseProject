@@ -70,6 +70,23 @@ describe('dashboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('temporarily unavailable')
     expect(screen.queryByText('NaN')).not.toBeInTheDocument()
   })
+
+  it('hides admin-only merchant approval tile and warning for dispatchers', async () => {
+    mockSession(['DISPATCHER'])
+    server.use(
+      http.get(`${API}/api/v1/dashboard/summary`, () =>
+        HttpResponse.json({
+          parcels: { available: true, data: { today: 12, outForDelivery: 2, deliveredToday: 8, failedToday: 1 } },
+          dispatch: { available: true, data: { unassigned: 3 } },
+          merchants: { available: false, data: null },
+        }),
+      ),
+    )
+    renderApp('/admin')
+    expect((await screen.findByText('Waiting for a courier')).closest('div')).toHaveTextContent('3')
+    expect(screen.queryByText('Merchants pending approval')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
 })
 
 describe('users', () => {
