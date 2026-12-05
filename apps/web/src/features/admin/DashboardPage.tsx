@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { adminApi } from '@/api/endpoints/admin'
 import { qk } from '@/api/queryKeys'
+import { useAuth } from '@/auth/authContext'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card, CardContent } from '@/components/ui/card'
@@ -137,6 +138,8 @@ function StatusChart({
 }
 
 export function DashboardPage() {
+  const { hasAnyRole } = useAuth()
+  const isAdmin = hasAnyRole(['ADMIN'])
   const q = useQuery({
     queryKey: qk.admin.dashboard,
     queryFn: adminApi.dashboard,
@@ -152,7 +155,7 @@ export function DashboardPage() {
       <PageHeader title="Dashboard" description="What needs attention right now." />
       {q.isPending ? (
         <div aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {(isAdmin ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]).map((i) => (
             <Skeleton key={i} className="h-24" />
           ))}
         </div>
@@ -168,11 +171,13 @@ export function DashboardPage() {
             <Tile label="Out for delivery" value={parcels?.outForDelivery} />
             <Tile label="Delivered today" value={parcels?.deliveredToday} />
             <Tile label="Failed today" value={parcels?.failedToday} />
-            <Tile
-              label="Merchants pending approval"
-              value={merchants?.pending}
-              to="/admin/merchants"
-            />
+            {isAdmin && (
+              <Tile
+                label="Merchants pending approval"
+                value={merchants?.pending}
+                to="/admin/merchants"
+              />
+            )}
           </div>
           {parcels && dispatch && (
             <div className="grid gap-4 lg:grid-cols-2">
@@ -195,7 +200,7 @@ export function DashboardPage() {
               />
             </div>
           )}
-          {(!parcels || !dispatch || !merchants) && (
+          {(!parcels || !dispatch || (isAdmin && !merchants)) && (
             <p role="status" className="rounded-md bg-amber-100 p-3 text-sm text-amber-900">
               Part of SwiftDrop is temporarily unavailable, so some figures are missing.
             </p>
