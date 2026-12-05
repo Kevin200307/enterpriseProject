@@ -22,6 +22,7 @@ the system in natural language.
 - [Quick start](#quick-start)
 - [Local URLs](#local-urls)
 - [Running tests](#running-tests)
+- [Continuous integration](#continuous-integration)
 - [Documentation](#documentation)
 - [Project status](#project-status)
 
@@ -248,7 +249,45 @@ npm run lint                                  # ESLint
 ```
 
 Integration tests use Testcontainers and start real PostgreSQL and RabbitMQ instances, so Docker
-must be running. Tests that require Docker skip themselves when it is unavailable.
+must be running. Some tests skip when Docker is unavailable; others require it and fail.
+
+---
+
+## Continuous integration
+
+GitHub Actions runs [CI](.github/workflows/ci.yml) for every pull request, pushes to `main`,
+and manual runs from the Actions tab. One job runs six stages in order:
+
+1. **Compile:** Maven packages the Java modules, TypeScript/Vite builds the frontend,
+   and Python checks application and migration syntax.
+2. **Quality:** ESLint, Ruff, mypy, and the frontend production-output check.
+3. **Tests:** Java unit/Testcontainers tests and configured coverage limits, Vitest,
+   and Python pytest with coverage. Live Gemini tests are excluded.
+4. **Source security:** Trivy scans supported dependency files and source secrets.
+5. **Docker build:** build all ten application images and scan their dependencies with Trivy.
+6. **Image push:** publish the scanned images to GitHub Container Registry only on a
+   successful push to `main`. Pull requests and manual CI runs skip publishing.
+
+The first failing command stops later stages. Source and image vulnerability scans block
+on HIGH/CRITICAL findings with available fixes; secret findings at those severities also fail.
+Images use `ghcr.io/<owner>/swiftdrop-<service>:<commit-sha>` tags. Publishing uses the
+built-in `GITHUB_TOKEN` with `packages: write`; repository/organization package policies
+must allow it. Existing packages may need this repository granted Actions access.
+
+Java, frontend, and assistant test reports are retained as Actions artifacts for seven days,
+including reports produced before a failing step. CI requires no application secrets or cluster.
+GitHub-hosted Ubuntu runners provide Docker for Testcontainers and image builds. Tests explicitly gated behind
+live broker/storage environment variables, and tests disabled in source, remain excluded.
+
+After the first successful run, select **CI passed** as a required status check in the `main`
+branch protection rule or ruleset. It succeeds only when the job's required stages finish successfully.
+New commits cancel older pull request CI runs.
+
+The [release workflow](.github/workflows/kubernetes-release.yml) runs the same CI checks against
+the release commit and separately runs Kubernetes validation before publishing signed release
+images. That advanced workflow rebuilds images with SBOM/provenance metadata. Version tags (`v*`) and manual release runs keep
+their existing deployment behaviour; see the [Kubernetes guide](infra/kubernetes/README.md)
+for registry and production runner setup.
 
 ---
 
@@ -262,6 +301,8 @@ must be running. Tests that require Docker skip themselves when it is unavailabl
 | [Kubernetes A–Z — Sinhala PDF book](docs/kubernetes-sinhala/SwiftDrop-Kubernetes-A-Z-Sinhala.pdf) | Kubernetes fundamentals, deployment, application workflows, CI/CD, security and recovery; editable sources and rebuild instructions in [`docs/kubernetes-sinhala/`](docs/kubernetes-sinhala/) |
 | [Architecture & DevOps — Sinhala PDF book](docs/devops-architecture-sinhala/SwiftDrop-Architecture-and-DevOps-Sinhala.pdf) | Understand the project from business journeys through source code, networking, data, events, delivery and operations; guided labs, source references and a 30-day learning plan |
 | Service READMEs | Each service documents its own API contracts and configuration |
+| [CI Pipeline — Sinhala PDF guide](docs/ci-pipeline-sinhala/SwiftDrop-CI-Pipeline-Sinhala.pdf) | Six basic CI stages, a flow diagram, failure examples and an instructor presentation script; [editable sources](docs/ci-pipeline-sinhala/) |
+| [Kubernetes Architecture — Sinhala PDF](docs/kubernetes-architecture-sinhala/SwiftDrop-Kubernetes-Architecture-Sinhala.pdf) | Local and production diagrams, ingress, workloads, storage, event flow, policies, migrations and scaling; [editable sources](docs/kubernetes-architecture-sinhala/) |
 
 Every claim in the design pack and report was verified against the source code. Where behaviour
 diverges from the intended design, it is recorded rather than smoothed over.
